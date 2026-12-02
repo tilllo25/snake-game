@@ -71,7 +71,7 @@ There are no automated tests. After each change, open the game in the browser an
 
 ## Git workflow
 
-- This project gets its own git repository, separate from the private parent `Sprint 1` repo (not set up yet: run `git init` in this folder and add `Snake Game/` to the parent repo's `.gitignore`)
+- This project gets its own git repository, separate from the private parent `Sprint 1` repo (the parent repo ignores `Snake Game/`)
 - Start every new feature on its own branch: `feature/<name>` — never commit directly to `main`
 - Write short, clear commit messages describing what changed
 - Push the feature branch to GitHub; do not merge into `main` — the user merges manually on GitHub
