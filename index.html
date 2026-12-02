@@ -1,28 +1,60 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Snake</title>
+  <title>Ankerklausen WG Snake Challenge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Snake</h1>
-  <p>Score: <span id="score">0</span></p>
-  <canvas id="game" width="400" height="400"></canvas>
-  <p id="message">Use arrow keys or WASD to start. Space pauses.</p>
+  <header class="header">
+    <p class="header-kicker">Berlin · Ankerklause-WG</p>
+    <h1 class="header-title">Ankerklausen WG<br><span>Snake Challenge</span></h1>
+  </header>
 
-  <form id="save-form" hidden>
-    <label for="player-name">Your name:</label>
-    <input id="player-name" type="text" maxlength="12" placeholder="Player" autocomplete="off">
-    <button type="submit">Save score</button>
-    <button type="button" id="skip-button">Skip</button>
-  </form>
+  <main class="layout">
+    <section class="game-card">
+      <div class="hud">
+        <div class="hud-item">
+          <span class="hud-label">Fahrgäste</span>
+          <span class="hud-value" id="score">0</span>
+        </div>
+        <div class="hud-item hud-next">
+          <span class="hud-label">Nächster Halt</span>
+          <span class="hud-stop" id="next-stop">–</span>
+        </div>
+        <div class="hud-item">
+          <span class="hud-label">WG-Rekord</span>
+          <span class="hud-value" id="record">0</span>
+        </div>
+      </div>
 
-  <h2>Leaderboard</h2>
-  <ol id="leaderboard"></ol>
-  <p id="leaderboard-empty">No scores yet.</p>
-  <button type="button" id="clear-button">Clear leaderboard</button>
+      <canvas id="game" aria-label="Snake-Spielfeld"></canvas>
+
+      <p id="message" class="message" aria-live="polite"></p>
+
+      <form id="save-form" class="save-form" hidden>
+        <label for="player-name">Dein Name</label>
+        <div class="save-row">
+          <input id="player-name" type="text" maxlength="12" placeholder="Anonym" autocomplete="off">
+          <button type="submit" class="button button-primary">Eintragen</button>
+          <button type="button" id="skip-button" class="button button-ghost">Überspringen</button>
+        </div>
+      </form>
+
+      <p class="controls">⬆️⬇️⬅️➡️ oder WASD fahren · Leertaste Pause · Enter neue Runde</p>
+    </section>
+
+    <aside class="board-card">
+      <h2 class="board-title">WG-Bestenliste</h2>
+      <ol id="leaderboard" class="leaderboard"></ol>
+      <p id="leaderboard-empty" class="leaderboard-empty">Noch keiner eingetragen. Wer traut sich?</p>
+      <button type="button" id="clear-button" class="button button-ghost button-small">Liste löschen</button>
+    </aside>
+  </main>
 
   <script src="game.js"></script>
 </body>

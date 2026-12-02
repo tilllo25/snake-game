@@ -1,13 +1,39 @@
 // --- Settings ---
 const GRID_SIZE = 20;
-const CELL_SIZE = 20;
+const CELL_SIZE = 30; // canvas is drawn at 600px and scaled down by CSS for sharp edges
 const START_SPEED_MS = 150;
 const SPEED_STEP_MS = 10;
 const MIN_SPEED_MS = 60;
 const POINTS_PER_SPEEDUP = 5;
 const LEADERBOARD_KEY = 'snake-leaderboard';
 const LEADERBOARD_SIZE = 10;
-const DEFAULT_NAME = 'Player';
+const DEFAULT_NAME = 'Anonym';
+
+// Berlin U-Bahn stations where passengers are waiting
+const STATIONS = [
+  'Schönleinstraße', 'Kottbusser Tor', 'Hermannplatz', 'Görlitzer Bahnhof',
+  'Schlesisches Tor', 'Warschauer Straße', 'Prinzenstraße', 'Hallesches Tor',
+  'Mehringdamm', 'Gneisenaustraße', 'Südstern', 'Moritzplatz',
+  'Rathaus Neukölln', 'Boddinstraße', 'Hermannstraße', 'Alexanderplatz',
+  'Rosa-Luxemburg-Platz', 'Eberswalder Straße', 'Nollendorfplatz', 'Zoologischer Garten',
+];
+
+const PASSENGERS = ['🧍', '🧍‍♀️', '🧍‍♂️', '🧑‍🦯', '💃', '🕺'];
+
+const COLORS = {
+  board: '#1b1b22',
+  gridLine: '#24242e',
+  wagon: '#f7d117', // U-Bahn yellow
+  locomotive: '#f7d117',
+  locoStripe: '#e2362c',
+  window: '#1b1b22',
+  coupling: '#6b6b7a',
+  headlight: '#ffffff',
+  stationSign: '#0a5aa8', // U-Bahn sign blue
+  stationLetter: '#ffffff',
+  overlay: 'rgba(15, 15, 20, 0.75)',
+  overlayText: '#f7d117',
+};
 
 const DIRECTIONS = {
   up: { x: 0, y: -1 },
@@ -23,9 +49,22 @@ const KEY_TO_DIRECTION = {
   ArrowRight: 'right', d: 'right', D: 'right',
 };
 
+const MESSAGES = {
+  start: 'Pfeiltasten oder WASD zum Losfahren. Leertaste = Pause.',
+  paused: 'Pause. Leertaste zum Weiterfahren.',
+  record: (score) => `Jeil! Neuer WG-Rekord: ${score} Fahrgäste! Trag dich in die Bestenliste ein.`,
+  keepTrying: (score, best) =>
+    `Endstation mit ${score} Fahrgästen. Da geht noch wat${best > 0 ? ` – der Rekord liegt bei ${best}` : ''}! Trag dich ein.`,
+  saved: 'Eingetragen! Enter für die nächste Runde.',
+  skipped: 'Enter für die nächste Runde.',
+  confirmClear: 'Wirklich die ganze WG-Bestenliste löschen?',
+};
+
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const scoreEl = document.getElementById('score');
+const recordEl = document.getElementById('record');
+const nextStopEl = document.getElementById('next-stop');
 const messageEl = document.getElementById('message');
 const saveForm = document.getElementById('save-form');
 const nameInput = document.getElementById('player-name');
@@ -33,6 +72,9 @@ const skipButton = document.getElementById('skip-button');
 const leaderboardEl = document.getElementById('leaderboard');
 const leaderboardEmptyEl = document.getElementById('leaderboard-empty');
 const clearButton = document.getElementById('clear-button');
+
+canvas.width = GRID_SIZE * CELL_SIZE;
+canvas.height = GRID_SIZE * CELL_SIZE;
 
 let state;
 let timerId = null;
@@ -49,20 +91,25 @@ function createInitialState() {
     snake,
     direction: DIRECTIONS.right,
     nextDirection: DIRECTIONS.right,
-    food: randomFreeCell(snake),
+    pickup: spawnPickup(snake),
     score: 0,
     status: 'ready', // ready | running | paused | over
   };
 }
 
-function randomFreeCell(snake) {
+// A passenger waiting at a random free cell, at a named station
+function spawnPickup(snake, previousName) {
   const free = [];
   for (let x = 0; x < GRID_SIZE; x++) {
     for (let y = 0; y < GRID_SIZE; y++) {
       if (!snake.some((part) => part.x === x && part.y === y)) free.push({ x, y });
     }
   }
-  return free[Math.floor(Math.random() * free.length)];
+  const cell = free[Math.floor(Math.random() * free.length)];
+  const names = STATIONS.filter((name) => name !== previousName);
+  const name = names[Math.floor(Math.random() * names.length)];
+  const passenger = PASSENGERS[Math.floor(Math.random() * PASSENGERS.length)];
+  return { ...cell, name, passenger };
 }
 
 function currentSpeed() {
@@ -76,7 +123,7 @@ function step() {
   const head = state.snake[0];
   const newHead = { x: head.x + state.direction.x, y: head.y + state.direction.y };
 
-  const willEat = newHead.x === state.food.x && newHead.y === state.food.y;
+  const willEat = newHead.x === state.pickup.x && newHead.y === state.pickup.y;
   // The tail moves away this step unless we eat, so it doesn't count as a collision
   const body = willEat ? state.snake : state.snake.slice(0, -1);
 
@@ -91,7 +138,7 @@ function step() {
 
   if (willEat) {
     state.score += 1;
-    state.food = randomFreeCell(state.snake);
+    state.pickup = spawnPickup(state.snake, state.pickup.name);
     restartTimer(); // speed may have changed
   }
 
@@ -118,9 +165,8 @@ function gameOver() {
 
   const best = bestScore();
   const isNewRecord = state.score > 0 && state.score > best;
-  messageEl.textContent = isNewRecord
-    ? `Congratulations, new record: ${state.score} points! Enter your name to save it.`
-    : `Game over! Score: ${state.score}. Keep trying${best > 0 ? `, the record is ${best}` : ''}! Enter your name to save your score.`;
+  messageEl.textContent = isNewRecord ? MESSAGES.record(state.score) : MESSAGES.keepTrying(state.score, best);
+  messageEl.classList.toggle('is-record', isNewRecord);
 
   saveForm.hidden = false;
   nameInput.focus();
@@ -131,8 +177,13 @@ function resetGame() {
   stopTimer();
   saveForm.hidden = true;
   state = createInitialState();
-  messageEl.textContent = 'Use arrow keys or WASD to start. Space pauses.';
+  setMessage(MESSAGES.start);
   draw();
+}
+
+function setMessage(text) {
+  messageEl.textContent = text;
+  messageEl.classList.remove('is-record');
 }
 
 // --- Input ---
@@ -152,7 +203,7 @@ function handleKey(event) {
 
     if (state.status === 'ready') {
       state.status = 'running';
-      messageEl.textContent = '';
+      setMessage('');
       startTimer();
     }
     return;
@@ -163,10 +214,11 @@ function handleKey(event) {
     if (state.status === 'running') {
       state.status = 'paused';
       stopTimer();
-      messageEl.textContent = 'Paused. Press Space to continue.';
+      setMessage(MESSAGES.paused);
+      draw();
     } else if (state.status === 'paused') {
       state.status = 'running';
-      messageEl.textContent = '';
+      setMessage('');
       startTimer();
     }
     return;
@@ -213,12 +265,21 @@ function renderLeaderboard() {
   leaderboardEl.replaceChildren(
     ...entries.map((entry) => {
       const li = document.createElement('li');
-      const date = new Date(entry.date).toLocaleDateString();
-      li.textContent = `${entry.name} — ${entry.score} (${date})`;
+      const name = document.createElement('span');
+      name.className = 'entry-name';
+      name.textContent = entry.name;
+      const date = document.createElement('span');
+      date.className = 'entry-date';
+      date.textContent = new Date(entry.date).toLocaleDateString('de-DE');
+      const score = document.createElement('span');
+      score.className = 'entry-score';
+      score.textContent = entry.score;
+      li.append(name, date, score);
       return li;
     })
   );
   leaderboardEmptyEl.hidden = entries.length > 0;
+  recordEl.textContent = bestScore();
 }
 
 function handleSave(event) {
@@ -226,38 +287,150 @@ function handleSave(event) {
   const name = nameInput.value.trim().slice(0, 12) || DEFAULT_NAME;
   addScore(name, state.score);
   renderLeaderboard();
-  finishSaveStep('Score saved! Press Enter to play again.');
+  finishSaveStep(MESSAGES.saved);
 }
 
 function handleSkip() {
-  finishSaveStep('Press Enter to play again.');
+  finishSaveStep(MESSAGES.skipped);
 }
 
 function finishSaveStep(message) {
   saveForm.hidden = true;
   nameInput.blur();
-  messageEl.textContent = message;
+  setMessage(message);
 }
 
 function handleClear() {
   clearButton.blur(); // so Space/Enter during the game don't press it again
-  if (!confirm('Clear the whole leaderboard?')) return;
+  if (!confirm(MESSAGES.confirmClear)) return;
   saveLeaderboard([]);
   renderLeaderboard();
 }
 
 // --- Drawing ---
-function drawCell(cell, color) {
-  ctx.fillStyle = color;
-  ctx.fillRect(cell.x * CELL_SIZE, cell.y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+function drawBoard() {
+  ctx.fillStyle = COLORS.board;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = COLORS.gridLine;
+  ctx.lineWidth = 1;
+  for (let i = 1; i < GRID_SIZE; i++) {
+    const pos = i * CELL_SIZE + 0.5;
+    ctx.beginPath();
+    ctx.moveTo(pos, 0);
+    ctx.lineTo(pos, canvas.height);
+    ctx.moveTo(0, pos);
+    ctx.lineTo(canvas.width, pos);
+    ctx.stroke();
+  }
+}
+
+function roundedRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.fill();
+}
+
+// The snake is a U-Bahn train: a locomotive at the front, wagons behind it.
+// Each part is drawn facing right in local coordinates, then rotated to its direction.
+function drawSnake() {
+  // Draw from the back so couplings sit under the car in front
+  for (let i = state.snake.length - 1; i >= 0; i--) {
+    const part = state.snake[i];
+    const ahead = i === 0 ? null : state.snake[i - 1];
+    const dir = ahead ? { x: ahead.x - part.x, y: ahead.y - part.y } : state.direction;
+
+    ctx.save();
+    ctx.translate((part.x + 0.5) * CELL_SIZE, (part.y + 0.5) * CELL_SIZE);
+    ctx.rotate(Math.atan2(dir.y, dir.x));
+    if (i === 0) drawLocomotive();
+    else drawWagon();
+    ctx.restore();
+  }
+}
+
+function drawLocomotive() {
+  const h = CELL_SIZE / 2;
+  // Body with a rounded nose at the front
+  ctx.fillStyle = COLORS.locomotive;
+  ctx.beginPath();
+  ctx.roundRect(-h * 0.9, -h * 0.8, h * 1.85, h * 1.6, [3, h * 0.7, h * 0.7, 3]);
+  ctx.fill();
+  // Red stripe along the side
+  ctx.fillStyle = COLORS.locoStripe;
+  ctx.fillRect(-h * 0.9, -h * 0.12, h * 1.2, h * 0.24);
+  // Driver's windshield
+  ctx.fillStyle = COLORS.window;
+  ctx.beginPath();
+  ctx.roundRect(h * 0.3, -h * 0.55, h * 0.3, h * 1.1, 2);
+  ctx.fill();
+  // Headlights
+  ctx.fillStyle = COLORS.headlight;
+  [-1, 1].forEach((side) => {
+    ctx.beginPath();
+    ctx.arc(h * 0.78, side * h * 0.45, h * 0.12, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+function drawWagon() {
+  const h = CELL_SIZE / 2;
+  // Coupling to the car in front
+  ctx.fillStyle = COLORS.coupling;
+  ctx.fillRect(h * 0.8, -h * 0.12, h * 0.45, h * 0.24);
+  // Body
+  ctx.fillStyle = COLORS.wagon;
+  ctx.beginPath();
+  ctx.roundRect(-h * 0.85, -h * 0.8, h * 1.7, h * 1.6, 3);
+  ctx.fill();
+  // Two windows
+  ctx.fillStyle = COLORS.window;
+  [-1, 1].forEach((side) => {
+    ctx.beginPath();
+    ctx.roundRect(side > 0 ? h * 0.1 : -h * 0.6, -h * 0.4, h * 0.5, h * 0.8, 2);
+    ctx.fill();
+  });
+}
+
+// A waiting passenger with a small blue U-Bahn sign in the corner
+function drawPickup() {
+  const cellX = state.pickup.x * CELL_SIZE;
+  const cellY = state.pickup.y * CELL_SIZE;
+
+  ctx.font = `${CELL_SIZE * 0.8}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(state.pickup.passenger, cellX + CELL_SIZE * 0.45, cellY + CELL_SIZE * 0.55);
+
+  const sign = CELL_SIZE * 0.4;
+  const signX = cellX + CELL_SIZE - sign;
+  const signY = cellY;
+  ctx.fillStyle = COLORS.stationSign;
+  ctx.beginPath();
+  ctx.roundRect(signX, signY, sign, sign, 2);
+  ctx.fill();
+  ctx.fillStyle = COLORS.stationLetter;
+  ctx.font = `bold ${sign * 0.8}px "Inter", Arial, sans-serif`;
+  ctx.fillText('U', signX + sign / 2, signY + sign / 2 + sign * 0.05);
+}
+
+function drawOverlay(title) {
+  ctx.fillStyle = COLORS.overlay;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = COLORS.overlayText;
+  ctx.font = `${CELL_SIZE * 1.6}px "Archivo Black", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(title, canvas.width / 2, canvas.height / 2);
 }
 
 function draw() {
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  drawCell(state.food, 'red');
-  state.snake.forEach((part, i) => drawCell(part, i === 0 ? 'darkgreen' : 'green'));
+  drawBoard();
+  drawPickup();
+  drawSnake();
+  if (state.status === 'paused') drawOverlay('PAUSE');
+  if (state.status === 'over') drawOverlay('ENDSTATION');
   scoreEl.textContent = state.score;
+  nextStopEl.textContent = state.pickup.name;
 }
 
 document.addEventListener('keydown', handleKey);
@@ -266,3 +439,5 @@ skipButton.addEventListener('click', handleSkip);
 clearButton.addEventListener('click', handleClear);
 renderLeaderboard();
 resetGame();
+// Redraw once the web font has loaded so overlay text uses it
+document.fonts?.ready.then(() => draw());
