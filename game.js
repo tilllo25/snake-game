@@ -5,6 +5,9 @@ const START_SPEED_MS = 150;
 const SPEED_STEP_MS = 10;
 const MIN_SPEED_MS = 60;
 const POINTS_PER_SPEEDUP = 5;
+const LEADERBOARD_KEY = 'snake-leaderboard';
+const LEADERBOARD_SIZE = 10;
+const DEFAULT_NAME = 'Player';
 
 const DIRECTIONS = {
   up: { x: 0, y: -1 },
@@ -24,6 +27,12 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const scoreEl = document.getElementById('score');
 const messageEl = document.getElementById('message');
+const saveForm = document.getElementById('save-form');
+const nameInput = document.getElementById('player-name');
+const skipButton = document.getElementById('skip-button');
+const leaderboardEl = document.getElementById('leaderboard');
+const leaderboardEmptyEl = document.getElementById('leaderboard-empty');
+const clearButton = document.getElementById('clear-button');
 
 let state;
 let timerId = null;
@@ -106,12 +115,21 @@ function restartTimer() {
 function gameOver() {
   stopTimer();
   state.status = 'over';
-  messageEl.textContent = `Game over! Score: ${state.score}. Press Enter to restart.`;
+
+  const best = bestScore();
+  const isNewRecord = state.score > 0 && state.score > best;
+  messageEl.textContent = isNewRecord
+    ? `Congratulations, new record: ${state.score} points! Enter your name to save it.`
+    : `Game over! Score: ${state.score}. Keep trying${best > 0 ? `, the record is ${best}` : ''}! Enter your name to save your score.`;
+
+  saveForm.hidden = false;
+  nameInput.focus();
   draw();
 }
 
 function resetGame() {
   stopTimer();
+  saveForm.hidden = true;
   state = createInitialState();
   messageEl.textContent = 'Use arrow keys or WASD to start. Space pauses.';
   draw();
@@ -119,6 +137,9 @@ function resetGame() {
 
 // --- Input ---
 function handleKey(event) {
+  // Let the player type their name without steering or restarting the game
+  if (event.target === nameInput) return;
+
   const dirName = KEY_TO_DIRECTION[event.key];
 
   if (dirName) {
@@ -156,6 +177,75 @@ function handleKey(event) {
   }
 }
 
+// --- Leaderboard ---
+function loadLeaderboard() {
+  try {
+    const data = JSON.parse(localStorage.getItem(LEADERBOARD_KEY));
+    if (!Array.isArray(data)) return [];
+    return data.filter((entry) => typeof entry?.name === 'string' && Number.isFinite(entry?.score));
+  } catch {
+    return []; // missing, corrupted or blocked storage
+  }
+}
+
+function saveLeaderboard(entries) {
+  try {
+    localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(entries));
+  } catch {
+    // Storage unavailable (e.g. private mode) — the game still works without saving
+  }
+}
+
+function bestScore() {
+  const entries = loadLeaderboard();
+  return entries.length ? Math.max(...entries.map((entry) => entry.score)) : 0;
+}
+
+function addScore(name, score) {
+  const entries = loadLeaderboard();
+  entries.push({ name, score, date: new Date().toISOString() });
+  entries.sort((a, b) => b.score - a.score);
+  saveLeaderboard(entries.slice(0, LEADERBOARD_SIZE));
+}
+
+function renderLeaderboard() {
+  const entries = loadLeaderboard();
+  leaderboardEl.replaceChildren(
+    ...entries.map((entry) => {
+      const li = document.createElement('li');
+      const date = new Date(entry.date).toLocaleDateString();
+      li.textContent = `${entry.name} — ${entry.score} (${date})`;
+      return li;
+    })
+  );
+  leaderboardEmptyEl.hidden = entries.length > 0;
+}
+
+function handleSave(event) {
+  event.preventDefault();
+  const name = nameInput.value.trim().slice(0, 12) || DEFAULT_NAME;
+  addScore(name, state.score);
+  renderLeaderboard();
+  finishSaveStep('Score saved! Press Enter to play again.');
+}
+
+function handleSkip() {
+  finishSaveStep('Press Enter to play again.');
+}
+
+function finishSaveStep(message) {
+  saveForm.hidden = true;
+  nameInput.blur();
+  messageEl.textContent = message;
+}
+
+function handleClear() {
+  clearButton.blur(); // so Space/Enter during the game don't press it again
+  if (!confirm('Clear the whole leaderboard?')) return;
+  saveLeaderboard([]);
+  renderLeaderboard();
+}
+
 // --- Drawing ---
 function drawCell(cell, color) {
   ctx.fillStyle = color;
@@ -171,4 +261,8 @@ function draw() {
 }
 
 document.addEventListener('keydown', handleKey);
+saveForm.addEventListener('submit', handleSave);
+skipButton.addEventListener('click', handleSkip);
+clearButton.addEventListener('click', handleClear);
+renderLeaderboard();
 resetGame();

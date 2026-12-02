@@ -11,6 +11,19 @@
   <p>Score: <span id="score">0</span></p>
   <canvas id="game" width="400" height="400"></canvas>
   <p id="message">Use arrow keys or WASD to start. Space pauses.</p>
+
+  <form id="save-form" hidden>
+    <label for="player-name">Your name:</label>
+    <input id="player-name" type="text" maxlength="12" placeholder="Player" autocomplete="off">
+    <button type="submit">Save score</button>
+    <button type="button" id="skip-button">Skip</button>
+  </form>
+
+  <h2>Leaderboard</h2>
+  <ol id="leaderboard"></ol>
+  <p id="leaderboard-empty">No scores yet.</p>
+  <button type="button" id="clear-button">Clear leaderboard</button>
+
   <script src="game.js"></script>
 </body>
 </html>
