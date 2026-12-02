@@ -42,6 +42,7 @@ python3 -m http.server 8000
 - Eating food adds 1 segment and 1 point; new food never spawns on the snake
 - Game over on hitting a wall or the snake's own body
 - Speed increases slightly every 5 points
+- Bonus groups: after picking up a passenger there is a 35% chance that a group appears (2, 3 or 4 people, drawn as several small passenger emojis because family emojis render grey on macOS). It is worth as many points as people and adds as many wagons, but leaves after a few seconds (7 s / 6 s / 5 s); a countdown ring shows the time left. Bigger groups are rarer
 - After game over: show the score and "Press Enter to restart"
 
 ## Leaderboard
