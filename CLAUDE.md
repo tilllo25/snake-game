@@ -15,7 +15,7 @@ Keep it simple: no extra features beyond what is described here unless asked.
 ## Project structure
 
 ```
-Snake Game/
+snake-game/
 ├── CLAUDE.md      # This file
 ├── README.md      # Short description and how to play
 ├── index.html     # Page markup, canvas and leaderboard
@@ -71,7 +71,7 @@ There are no automated tests. After each change, open the game in the browser an
 
 ## Git workflow
 
-- This project gets its own git repository, separate from the private parent `Sprint 1` repo (the parent repo ignores `Snake Game/`)
+- This project gets its own git repository, separate from the private parent `Sprint 1` repo (the parent repo ignores `snake-game/`)
 - Start every new feature on its own branch: `feature/<name>` — never commit directly to `main`
 - Write short, clear commit messages describing what changed
 - Push the feature branch to GitHub; do not merge into `main` — the user merges manually on GitHub
