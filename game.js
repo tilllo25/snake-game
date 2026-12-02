@@ -9,16 +9,28 @@ const LEADERBOARD_KEY = 'snake-leaderboard';
 const LEADERBOARD_SIZE = 10;
 const DEFAULT_NAME = 'Anonym';
 
-// Berlin snacks the snake eats
-const FOODS = ['🥙', '🌭', '🍺', '🍟', '🥨'];
+// Berlin U-Bahn stations where passengers are waiting
+const STATIONS = [
+  'Schönleinstraße', 'Kottbusser Tor', 'Hermannplatz', 'Görlitzer Bahnhof',
+  'Schlesisches Tor', 'Warschauer Straße', 'Prinzenstraße', 'Hallesches Tor',
+  'Mehringdamm', 'Gneisenaustraße', 'Südstern', 'Moritzplatz',
+  'Rathaus Neukölln', 'Boddinstraße', 'Hermannstraße', 'Alexanderplatz',
+  'Rosa-Luxemburg-Platz', 'Eberswalder Straße', 'Nollendorfplatz', 'Zoologischer Garten',
+];
+
+const PASSENGERS = ['🧍', '🧍‍♀️', '🧍‍♂️', '🧑‍🦯', '💃', '🕺'];
 
 const COLORS = {
   board: '#1b1b22',
   gridLine: '#24242e',
-  snakeBody: '#f7d117', // U-Bahn yellow
-  snakeHead: '#ffb800',
+  wagon: '#f7d117', // U-Bahn yellow
+  locomotive: '#f7d117',
+  locoStripe: '#e2362c',
   window: '#1b1b22',
+  coupling: '#6b6b7a',
   headlight: '#ffffff',
+  stationSign: '#0a5aa8', // U-Bahn sign blue
+  stationLetter: '#ffffff',
   overlay: 'rgba(15, 15, 20, 0.75)',
   overlayText: '#f7d117',
 };
@@ -40,9 +52,9 @@ const KEY_TO_DIRECTION = {
 const MESSAGES = {
   start: 'Pfeiltasten oder WASD zum Losfahren. Leertaste = Pause.',
   paused: 'Pause. Leertaste zum Weiterfahren.',
-  record: (score) => `Jeil! Neuer WG-Rekord: ${score} Punkte! Trag dich in die Bestenliste ein.`,
+  record: (score) => `Jeil! Neuer WG-Rekord: ${score} Fahrgäste! Trag dich in die Bestenliste ein.`,
   keepTrying: (score, best) =>
-    `Endstation bei ${score} Punkten. Da geht noch wat${best > 0 ? ` – der Rekord liegt bei ${best}` : ''}! Trag dich ein.`,
+    `Endstation mit ${score} Fahrgästen. Da geht noch wat${best > 0 ? ` – der Rekord liegt bei ${best}` : ''}! Trag dich ein.`,
   saved: 'Eingetragen! Enter für die nächste Runde.',
   skipped: 'Enter für die nächste Runde.',
   confirmClear: 'Wirklich die ganze WG-Bestenliste löschen?',
@@ -52,6 +64,7 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const scoreEl = document.getElementById('score');
 const recordEl = document.getElementById('record');
+const nextStopEl = document.getElementById('next-stop');
 const messageEl = document.getElementById('message');
 const saveForm = document.getElementById('save-form');
 const nameInput = document.getElementById('player-name');
@@ -78,13 +91,14 @@ function createInitialState() {
     snake,
     direction: DIRECTIONS.right,
     nextDirection: DIRECTIONS.right,
-    food: spawnFood(snake),
+    pickup: spawnPickup(snake),
     score: 0,
     status: 'ready', // ready | running | paused | over
   };
 }
 
-function spawnFood(snake) {
+// A passenger waiting at a random free cell, at a named station
+function spawnPickup(snake, previousName) {
   const free = [];
   for (let x = 0; x < GRID_SIZE; x++) {
     for (let y = 0; y < GRID_SIZE; y++) {
@@ -92,8 +106,10 @@ function spawnFood(snake) {
     }
   }
   const cell = free[Math.floor(Math.random() * free.length)];
-  const emoji = FOODS[Math.floor(Math.random() * FOODS.length)];
-  return { ...cell, emoji };
+  const names = STATIONS.filter((name) => name !== previousName);
+  const name = names[Math.floor(Math.random() * names.length)];
+  const passenger = PASSENGERS[Math.floor(Math.random() * PASSENGERS.length)];
+  return { ...cell, name, passenger };
 }
 
 function currentSpeed() {
@@ -107,7 +123,7 @@ function step() {
   const head = state.snake[0];
   const newHead = { x: head.x + state.direction.x, y: head.y + state.direction.y };
 
-  const willEat = newHead.x === state.food.x && newHead.y === state.food.y;
+  const willEat = newHead.x === state.pickup.x && newHead.y === state.pickup.y;
   // The tail moves away this step unless we eat, so it doesn't count as a collision
   const body = willEat ? state.snake : state.snake.slice(0, -1);
 
@@ -122,7 +138,7 @@ function step() {
 
   if (willEat) {
     state.score += 1;
-    state.food = spawnFood(state.snake);
+    state.pickup = spawnPickup(state.snake, state.pickup.name);
     restartTimer(); // speed may have changed
   }
 
@@ -314,46 +330,87 @@ function roundedRect(x, y, w, h, r) {
   ctx.fill();
 }
 
-// Each snake segment is drawn like a small U-Bahn car with a window
+// The snake is a U-Bahn train: a locomotive at the front, wagons behind it.
+// Each part is drawn facing right in local coordinates, then rotated to its direction.
 function drawSnake() {
-  const pad = 2;
-  const size = CELL_SIZE - pad * 2;
+  // Draw from the back so couplings sit under the car in front
+  for (let i = state.snake.length - 1; i >= 0; i--) {
+    const part = state.snake[i];
+    const ahead = i === 0 ? null : state.snake[i - 1];
+    const dir = ahead ? { x: ahead.x - part.x, y: ahead.y - part.y } : state.direction;
 
-  state.snake.forEach((part, i) => {
-    const x = part.x * CELL_SIZE + pad;
-    const y = part.y * CELL_SIZE + pad;
-    const isHead = i === 0;
-
-    ctx.fillStyle = isHead ? COLORS.snakeHead : COLORS.snakeBody;
-    roundedRect(x, y, size, size, 6);
-
-    ctx.fillStyle = COLORS.window;
-    roundedRect(x + size * 0.32, y + size * 0.32, size * 0.36, size * 0.36, 2);
-
-    if (isHead) drawHeadlights(x, y, size);
-  });
+    ctx.save();
+    ctx.translate((part.x + 0.5) * CELL_SIZE, (part.y + 0.5) * CELL_SIZE);
+    ctx.rotate(Math.atan2(dir.y, dir.x));
+    if (i === 0) drawLocomotive();
+    else drawWagon();
+    ctx.restore();
+  }
 }
 
-function drawHeadlights(x, y, size) {
-  const { x: dx, y: dy } = state.direction;
-  const r = size * 0.1;
-  // Two lights on the front edge of the head, facing the direction of travel
-  const frontX = x + size / 2 + dx * size * 0.38;
-  const frontY = y + size / 2 + dy * size * 0.38;
-  const spread = size * 0.28;
+function drawLocomotive() {
+  const h = CELL_SIZE / 2;
+  // Body with a rounded nose at the front
+  ctx.fillStyle = COLORS.locomotive;
+  ctx.beginPath();
+  ctx.roundRect(-h * 0.9, -h * 0.8, h * 1.85, h * 1.6, [3, h * 0.7, h * 0.7, 3]);
+  ctx.fill();
+  // Red stripe along the side
+  ctx.fillStyle = COLORS.locoStripe;
+  ctx.fillRect(-h * 0.9, -h * 0.12, h * 1.2, h * 0.24);
+  // Driver's windshield
+  ctx.fillStyle = COLORS.window;
+  ctx.beginPath();
+  ctx.roundRect(h * 0.3, -h * 0.55, h * 0.3, h * 1.1, 2);
+  ctx.fill();
+  // Headlights
   ctx.fillStyle = COLORS.headlight;
   [-1, 1].forEach((side) => {
     ctx.beginPath();
-    ctx.arc(frontX + dy * spread * side, frontY + dx * spread * side, r, 0, Math.PI * 2);
+    ctx.arc(h * 0.78, side * h * 0.45, h * 0.12, 0, Math.PI * 2);
     ctx.fill();
   });
 }
 
-function drawFood() {
+function drawWagon() {
+  const h = CELL_SIZE / 2;
+  // Coupling to the car in front
+  ctx.fillStyle = COLORS.coupling;
+  ctx.fillRect(h * 0.8, -h * 0.12, h * 0.45, h * 0.24);
+  // Body
+  ctx.fillStyle = COLORS.wagon;
+  ctx.beginPath();
+  ctx.roundRect(-h * 0.85, -h * 0.8, h * 1.7, h * 1.6, 3);
+  ctx.fill();
+  // Two windows
+  ctx.fillStyle = COLORS.window;
+  [-1, 1].forEach((side) => {
+    ctx.beginPath();
+    ctx.roundRect(side > 0 ? h * 0.1 : -h * 0.6, -h * 0.4, h * 0.5, h * 0.8, 2);
+    ctx.fill();
+  });
+}
+
+// A waiting passenger with a small blue U-Bahn sign in the corner
+function drawPickup() {
+  const cellX = state.pickup.x * CELL_SIZE;
+  const cellY = state.pickup.y * CELL_SIZE;
+
   ctx.font = `${CELL_SIZE * 0.8}px sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(state.food.emoji, (state.food.x + 0.5) * CELL_SIZE, (state.food.y + 0.55) * CELL_SIZE);
+  ctx.fillText(state.pickup.passenger, cellX + CELL_SIZE * 0.45, cellY + CELL_SIZE * 0.55);
+
+  const sign = CELL_SIZE * 0.4;
+  const signX = cellX + CELL_SIZE - sign;
+  const signY = cellY;
+  ctx.fillStyle = COLORS.stationSign;
+  ctx.beginPath();
+  ctx.roundRect(signX, signY, sign, sign, 2);
+  ctx.fill();
+  ctx.fillStyle = COLORS.stationLetter;
+  ctx.font = `bold ${sign * 0.8}px "Inter", Arial, sans-serif`;
+  ctx.fillText('U', signX + sign / 2, signY + sign / 2 + sign * 0.05);
 }
 
 function drawOverlay(title) {
@@ -368,11 +425,12 @@ function drawOverlay(title) {
 
 function draw() {
   drawBoard();
-  drawFood();
+  drawPickup();
   drawSnake();
   if (state.status === 'paused') drawOverlay('PAUSE');
   if (state.status === 'over') drawOverlay('ENDSTATION');
   scoreEl.textContent = state.score;
+  nextStopEl.textContent = state.pickup.name;
 }
 
 document.addEventListener('keydown', handleKey);

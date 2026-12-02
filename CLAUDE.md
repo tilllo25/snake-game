@@ -4,7 +4,7 @@
 
 A small, simple and straightforward browser game: classic Snake with a leaderboard saved in the browser's `localStorage`. The player steers a snake around a grid, eats food to grow, and loses when the snake hits a wall or itself. Built as part of Sprint 1 of the "Building with AI" course.
 
-**Theme: "Ankerklausen WG Snake Challenge"** — a Berlin version for the user's shared flat (WG). Dark Berlin-night look with U-Bahn yellow and red accents; the snake looks like a U-Bahn train and eats Berlin snacks (🥙 🌭 🍺 🍟 🥨). All UI text is in German with a little Berlin slang ("Jeil!", "Da geht noch wat"). Fonts: Archivo Black (headings) and Inter (Google Fonts).
+**Theme: "Ankerklausen WG Snake Challenge"** — a Berlin version for the user's shared flat (WG). Dark Berlin-night look with U-Bahn yellow and red accents; the snake is a U-Bahn train (a locomotive at the front, wagons behind) that picks up passengers waiting at U-Bahn stations (a passenger emoji with a small blue "U" sign; real Berlin station names, the HUD shows the next stop). The score counts passengers. No food. All UI text is in German with a little Berlin slang ("Jeil!", "Da geht noch wat"). Fonts: Archivo Black (headings) and Inter (Google Fonts).
 
 Keep it simple: no extra features beyond what is described here unless asked.
 
