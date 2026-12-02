@@ -46,7 +46,8 @@ python3 -m http.server 8000
 
 - Shows the top 10 scores, highest first, next to or below the game
 - Each entry: player name, score and date
-- After game over, if the score makes the top 10, ask for a name (max 12 characters, default "Player")
+- After every game, the player can enter a name (max 12 characters, default "Player") and save the score, or skip; only the top 10 are kept
+- After game over, show a congratulations message if the score beats the best score on the leaderboard (new record), otherwise a "Keep trying!" message
 - Stored in `localStorage` under the key `snake-leaderboard` as a JSON array
 - Handle missing or corrupted data safely (fall back to an empty leaderboard)
 - A "Clear leaderboard" button resets it after a confirmation
