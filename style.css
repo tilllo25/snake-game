@@ -1,9 +1,277 @@
-/* Minimal styles — real design comes later */
+/* Ankerklausen WG Snake Challenge — Berlin night, U-Bahn yellow */
+
+:root {
+  --bg: #121217;
+  --card: #1b1b22;
+  --card-border: #2c2c38;
+  --text: #f2f2f2;
+  --muted: #9a9aab;
+  --yellow: #f7d117;
+  --yellow-dark: #d4b000;
+  --red: #e2362c;
+  --radius: 14px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
 body {
-  font-family: sans-serif;
+  margin: 0;
+  min-height: 100vh;
+  padding: 24px 16px 48px;
+  background:
+    radial-gradient(circle at 20% 0%, rgba(247, 209, 23, 0.08), transparent 40%),
+    radial-gradient(circle at 90% 100%, rgba(226, 54, 44, 0.08), transparent 40%),
+    var(--bg);
+  color: var(--text);
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+/* --- Header --- */
+.header {
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.header-kicker {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.header-title {
+  display: inline-block;
+  margin: 0;
+  padding: 12px 24px;
+  border-radius: 8px;
+  background: var(--yellow);
+  color: #111;
+  font-family: 'Archivo Black', sans-serif;
+  font-size: clamp(1.4rem, 5vw, 2.4rem);
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.header-title span {
+  color: var(--red);
+}
+
+/* --- Layout --- */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 520px) minmax(0, 300px);
+  gap: 24px;
+  justify-content: center;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: minmax(0, 520px);
+  }
+}
+
+.game-card,
+.board-card {
+  padding: 20px;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+/* --- HUD --- */
+.hud {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.hud-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.hud-item:last-child {
+  text-align: right;
+}
+
+.hud-label {
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.hud-value {
+  color: var(--yellow);
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 1.8rem;
+}
+
+/* --- Game --- */
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 3px solid var(--yellow);
+}
+
+.message {
+  min-height: 1.5em;
+  margin: 14px 0 0;
+  text-align: center;
+  font-weight: 600;
+}
+
+.message.is-record {
+  color: var(--yellow);
+  font-size: 1.1rem;
+}
+
+.controls {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
   text-align: center;
 }
 
-canvas {
-  border: 1px solid #000;
+/* --- Save form --- */
+.save-form {
+  margin-top: 14px;
+}
+
+.save-form label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.save-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.save-row input {
+  flex: 1 1 140px;
+  padding: 10px 12px;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.save-row input:focus {
+  outline: 2px solid var(--yellow);
+  border-color: transparent;
+}
+
+/* --- Buttons --- */
+.button {
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button-primary {
+  background: var(--yellow);
+  color: #111;
+}
+
+.button-primary:hover {
+  background: var(--yellow-dark);
+}
+
+.button-ghost {
+  background: transparent;
+  border-color: var(--card-border);
+  color: var(--muted);
+}
+
+.button-ghost:hover {
+  border-color: var(--muted);
+  color: var(--text);
+}
+
+.button-small {
+  padding: 6px 12px;
+  font-size: 0.8rem;
+}
+
+/* --- Leaderboard --- */
+.board-title {
+  margin: 0 0 14px;
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 1.2rem;
+  text-transform: uppercase;
+}
+
+.leaderboard {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  counter-reset: rank;
+}
+
+.leaderboard li {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  grid-template-areas:
+    "rank name score"
+    "rank date score";
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--card-border);
+  counter-increment: rank;
+}
+
+.leaderboard li::before {
+  content: counter(rank);
+  grid-area: rank;
+  color: var(--muted);
+  font-family: 'Archivo Black', sans-serif;
+}
+
+/* Gold, silver, bronze for the top three */
+.leaderboard li:nth-child(1)::before { content: '🥇'; }
+.leaderboard li:nth-child(2)::before { content: '🥈'; }
+.leaderboard li:nth-child(3)::before { content: '🥉'; }
+
+.entry-name {
+  grid-area: name;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry-date {
+  grid-area: date;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.entry-score {
+  grid-area: score;
+  color: var(--yellow);
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 1.2rem;
+}
+
+.leaderboard-empty {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+
+[hidden] {
+  display: none !important;
 }
