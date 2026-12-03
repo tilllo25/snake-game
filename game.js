@@ -37,22 +37,45 @@ const GROUP_LAYOUTS = {
   4: [[0.3, 0.3], [0.7, 0.3], [0.3, 0.72], [0.7, 0.72]],
 };
 
-const COLORS = {
-  board: '#1b1b22',
-  gridLine: '#24242e',
-  wagon: '#f7d117', // U-Bahn yellow
-  locomotive: '#f7d117',
-  locoStripe: '#e2362c',
-  window: '#1b1b22',
-  coupling: '#6b6b7a',
-  headlight: '#ffffff',
-  stationSign: '#0a5aa8', // U-Bahn sign blue
-  stationLetter: '#ffffff',
-  bonusRing: '#f7d117',
-  bonusBadge: '#e2362c',
-  overlay: 'rgba(15, 15, 20, 0.75)',
-  overlayText: '#f7d117',
+const THEME_KEY = 'snake-theme';
+
+// Canvas colors per theme; the page colors live in style.css
+const THEME_COLORS = {
+  dark: {
+    board: '#1b1b22',
+    gridLine: '#24242e',
+    wagon: '#f7d117', // U-Bahn yellow
+    locomotive: '#f7d117',
+    locoStripe: '#e2362c',
+    window: '#1b1b22',
+    coupling: '#6b6b7a',
+    headlight: '#ffffff',
+    stationSign: '#0a5aa8', // U-Bahn sign blue
+    stationLetter: '#ffffff',
+    bonusRing: '#f7d117',
+    bonusBadge: '#e2362c',
+    overlay: 'rgba(15, 15, 20, 0.75)',
+    overlayText: '#f7d117',
+  },
+  light: {
+    board: '#fbfaf6',
+    gridLine: '#ece8dd',
+    wagon: '#f7d117',
+    locomotive: '#f7d117',
+    locoStripe: '#e2362c',
+    window: '#2a2a33',
+    coupling: '#9a9aab',
+    headlight: '#ffffff',
+    stationSign: '#0a5aa8',
+    stationLetter: '#ffffff',
+    bonusRing: '#d4b000',
+    bonusBadge: '#e2362c',
+    overlay: 'rgba(251, 250, 246, 0.8)',
+    overlayText: '#18181d',
+  },
 };
+
+let COLORS = THEME_COLORS[document.documentElement.dataset.theme] || THEME_COLORS.dark;
 
 const DIRECTIONS = {
   up: { x: 0, y: -1 },
@@ -104,6 +127,7 @@ const clearButton = document.getElementById('clear-button');
 const pauseButton = document.getElementById('pause-button');
 const restartButton = document.getElementById('restart-button');
 const dpadButtons = document.querySelectorAll('[data-direction]');
+const themeButton = document.getElementById('theme-button');
 
 canvas.width = GRID_SIZE * CELL_SIZE;
 canvas.height = GRID_SIZE * CELL_SIZE;
@@ -586,6 +610,25 @@ function drawOverlay(title) {
   ctx.fillText(title, canvas.width / 2, canvas.height / 2);
 }
 
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  COLORS = THEME_COLORS[theme];
+  const isLight = theme === 'light';
+  themeButton.textContent = isLight ? '🌙 Dunkel' : '☀️ Hell';
+  themeButton.setAttribute('aria-label', isLight ? 'Zum dunklen Modus wechseln' : 'Zum hellen Modus wechseln');
+  draw();
+}
+
+function toggleTheme() {
+  const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch {
+    // Storage blocked: the theme still switches for this visit
+  }
+  applyTheme(theme);
+}
+
 function draw() {
   updateButtons();
   drawBoard();
@@ -604,6 +647,7 @@ skipButton.addEventListener('click', handleSkip);
 clearButton.addEventListener('click', handleClear);
 pauseButton.addEventListener('click', blurAfter(togglePause));
 restartButton.addEventListener('click', blurAfter(restart));
+themeButton.addEventListener('click', blurAfter(toggleTheme));
 dpadButtons.forEach((button) => {
   // pointerdown reacts faster than click on phones
   button.addEventListener('pointerdown', (event) => {
@@ -616,5 +660,6 @@ canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
 canvas.addEventListener('touchend', handleTouchEnd);
 renderLeaderboard();
 resetGame();
+applyTheme(COLORS === THEME_COLORS.light ? 'light' : 'dark');
 // Redraw once the web font has loaded so overlay text uses it
 document.fonts?.ready.then(() => draw());

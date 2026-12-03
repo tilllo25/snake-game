@@ -9,7 +9,20 @@
   --yellow: #f7d117;
   --yellow-dark: #d4b000;
   --red: #e2362c;
+  --accent-text: var(--yellow); /* yellow numbers and highlights */
   --radius: 14px;
+  color-scheme: dark;
+}
+
+/* Light mode: Berlin by day */
+:root[data-theme='light'] {
+  --bg: #f4f1ea;
+  --card: #ffffff;
+  --card-border: #ddd8cc;
+  --text: #18181d;
+  --muted: #6b6b78;
+  --accent-text: #8a6a00; /* darker yellow, readable on white */
+  color-scheme: light;
 }
 
 * {
@@ -30,8 +43,15 @@ body {
 
 /* --- Header --- */
 .header {
+  position: relative;
   text-align: center;
   margin-bottom: 24px;
+}
+
+.theme-button {
+  position: absolute;
+  top: 0;
+  right: 0;
 }
 
 .header-kicker {
@@ -128,7 +148,7 @@ body {
 }
 
 .hud-value {
-  color: var(--yellow);
+  color: var(--accent-text);
   font-family: 'Archivo Black', sans-serif;
   font-size: 1.8rem;
 }
@@ -150,7 +170,7 @@ canvas {
 }
 
 .message.is-record {
-  color: var(--yellow);
+  color: var(--accent-text);
   font-size: 1.1rem;
 }
 
@@ -284,7 +304,7 @@ canvas {
 
 .entry-score {
   grid-area: score;
-  color: var(--yellow);
+  color: var(--accent-text);
   font-family: 'Archivo Black', sans-serif;
   font-size: 1.2rem;
 }
@@ -348,7 +368,7 @@ button {
   border: 2px solid var(--yellow);
   border-radius: 12px;
   background: var(--bg);
-  color: var(--yellow);
+  color: var(--accent-text);
   font-size: 1.4rem;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -381,6 +401,12 @@ button {
 
   .hud-stop {
     font-size: 0.8rem;
+  }
+
+  /* Toggle above the title instead of beside it */
+  .theme-button {
+    position: static;
+    margin-bottom: 12px;
   }
 }
 

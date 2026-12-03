@@ -6,6 +6,8 @@ A small, simple and straightforward browser game: classic Snake with a leaderboa
 
 **Theme: "Berlin Challenge"** — a Berlin version for the user's shared flat (WG). Dark Berlin-night look with U-Bahn yellow and red accents; the snake is a U-Bahn train (a locomotive at the front, wagons behind) that picks up passengers waiting at U-Bahn stations (a passenger emoji with a small blue "U" sign; real Berlin station names, the HUD shows the next stop). The score counts passengers. No food. All UI text is in German with a little Berlin slang ("Jeil!", "Da geht noch wat"). Fonts: Archivo Black (headings) and Inter (Google Fonts).
 
+**Light / dark mode:** a toggle button in the header ("☀️ Hell" / "🌙 Dunkel") switches between the dark Berlin-night look and a light "Berlin by day" look. The choice is saved in `localStorage` under `snake-theme`; without a saved choice the system setting (`prefers-color-scheme`) decides. Page colors are CSS variables overridden by `:root[data-theme='light']` in `style.css`; canvas colors are in `THEME_COLORS` in `game.js`. A small inline script in `index.html` sets the theme before the page paints.
+
 Keep it simple: no extra features beyond what is described here unless asked.
 
 ## Tech stack
