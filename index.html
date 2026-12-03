@@ -19,9 +19,25 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script>
+    // Set the theme before the page paints so it does not flash
+    (() => {
+      let theme = null;
+      try { theme = localStorage.getItem('snake-theme'); } catch {}
+      if (!['dark', 'light', 'sunset'].includes(theme)) {
+        theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
 </head>
 <body>
   <header class="header">
+    <div class="theme-switch" role="group" aria-label="Look">
+      <button type="button" class="theme-option" data-theme-option="dark" aria-label="Dunkler Modus">🌙</button>
+      <button type="button" class="theme-option" data-theme-option="light" aria-label="Heller Modus">☀️</button>
+      <button type="button" class="theme-option" data-theme-option="sunset" aria-label="Sonnenuntergang über Berlin">🌇</button>
+    </div>
     <p class="header-kicker">U-Bahn Snake</p>
     <h1 class="header-title">Berlin <span>Challenge</span></h1>
   </header>

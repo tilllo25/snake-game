@@ -11,6 +11,7 @@ Snake in Berlin-Edition: Du steuerst eine U-Bahn, sammelst an den Stationen Fahr
 - **Steuern:** Pfeiltasten oder WASD
 - **Pause:** Leertaste
 - **Neue Runde:** Enter
+- **Look:** oben rechts zwischen 🌙 Nacht, ☀️ Tag und 🌇 Sonnenuntergang (lila Wolken über Berlin) wechseln
 - Jeder Fahrgast bringt 1 Punkt und einen neuen Waggon.
 - Manchmal wartet eine **2er-, 3er- oder 4er-Gruppe**, aber nur ein paar Sekunden. Schnell sein lohnt sich!
 - Nicht gegen die Wand oder den eigenen Zug fahren.
