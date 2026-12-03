@@ -20,6 +20,23 @@ const STATIONS = [
 
 const PASSENGERS = ['🧍', '🧍‍♀️', '🧍‍♂️', '🧑‍🦯', '💃', '🕺'];
 
+// Bonus groups: appear sometimes after a pickup and leave again after a while.
+// Bigger groups are rarer, worth more and wait less long. A group is drawn
+// as several small passengers (family emojis render grey on some systems).
+const BONUS_CHANCE = 0.35;
+const BONUS_GROUPS = [
+  { size: 2, weight: 5, timeMs: 7000 },
+  { size: 3, weight: 3, timeMs: 6000 },
+  { size: 4, weight: 2, timeMs: 5000 },
+];
+
+// Where each person of a group stands inside the cell (fractions of a cell)
+const GROUP_LAYOUTS = {
+  2: [[0.3, 0.5], [0.7, 0.5]],
+  3: [[0.25, 0.62], [0.5, 0.38], [0.75, 0.62]],
+  4: [[0.3, 0.3], [0.7, 0.3], [0.3, 0.72], [0.7, 0.72]],
+};
+
 const COLORS = {
   board: '#1b1b22',
   gridLine: '#24242e',
@@ -31,6 +48,8 @@ const COLORS = {
   headlight: '#ffffff',
   stationSign: '#0a5aa8', // U-Bahn sign blue
   stationLetter: '#ffffff',
+  bonusRing: '#f7d117',
+  bonusBadge: '#e2362c',
   overlay: 'rgba(15, 15, 20, 0.75)',
   overlayText: '#f7d117',
 };
@@ -58,6 +77,10 @@ const MESSAGES = {
   saved: 'Eingetragen! Enter für die nächste Runde.',
   skipped: 'Enter für die nächste Runde.',
   confirmClear: 'Wirklich die ganze WG-Bestenliste löschen?',
+  bonusWaiting: (bonus) =>
+    `${bonus.people.join('')} ${bonus.size}er-Gruppe wartet – schnell, noch ${Math.ceil(bonus.remainingMs / 1000)} s!`,
+  bonusCaught: (size) => `+${size}! Die ${size}er-Gruppe ist eingestiegen. 🎉`,
+  bonusMissed: 'Zu spät – die Gruppe hat die nächste Bahn genommen.',
 };
 
 const canvas = document.getElementById('game');
@@ -92,24 +115,46 @@ function createInitialState() {
     direction: DIRECTIONS.right,
     nextDirection: DIRECTIONS.right,
     pickup: spawnPickup(snake),
+    bonus: null, // { x, y, size, people, timeMs, remainingMs }
+    pendingGrowth: 0, // wagons still to add after picking up a group
     score: 0,
     status: 'ready', // ready | running | paused | over
   };
 }
 
-// A passenger waiting at a random free cell, at a named station
-function spawnPickup(snake, previousName) {
+function randomItem(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function randomFreeCell(blocked) {
   const free = [];
   for (let x = 0; x < GRID_SIZE; x++) {
     for (let y = 0; y < GRID_SIZE; y++) {
-      if (!snake.some((part) => part.x === x && part.y === y)) free.push({ x, y });
+      if (!blocked.some((cell) => cell && cell.x === x && cell.y === y)) free.push({ x, y });
     }
   }
-  const cell = free[Math.floor(Math.random() * free.length)];
+  return randomItem(free);
+}
+
+// A passenger waiting at a random free cell, at a named station
+function spawnPickup(snake, previousName, bonus = null) {
+  const cell = randomFreeCell([...snake, bonus]);
   const names = STATIONS.filter((name) => name !== previousName);
-  const name = names[Math.floor(Math.random() * names.length)];
-  const passenger = PASSENGERS[Math.floor(Math.random() * PASSENGERS.length)];
-  return { ...cell, name, passenger };
+  return { ...cell, name: randomItem(names), passenger: randomItem(PASSENGERS) };
+}
+
+function spawnBonus() {
+  const totalWeight = BONUS_GROUPS.reduce((sum, group) => sum + group.weight, 0);
+  let roll = Math.random() * totalWeight;
+  const group = BONUS_GROUPS.find((g) => (roll -= g.weight) < 0) ?? BONUS_GROUPS[0];
+  const cell = randomFreeCell([...state.snake, state.pickup]);
+  return {
+    ...cell,
+    size: group.size,
+    people: Array.from({ length: group.size }, () => randomItem(PASSENGERS)),
+    timeMs: group.timeMs,
+    remainingMs: group.timeMs,
+  };
 }
 
 function currentSpeed() {
@@ -123,9 +168,15 @@ function step() {
   const head = state.snake[0];
   const newHead = { x: head.x + state.direction.x, y: head.y + state.direction.y };
 
-  const willEat = newHead.x === state.pickup.x && newHead.y === state.pickup.y;
-  // The tail moves away this step unless we eat, so it doesn't count as a collision
-  const body = willEat ? state.snake : state.snake.slice(0, -1);
+  const isAt = (cell) => cell !== null && newHead.x === cell.x && newHead.y === cell.y;
+  const gotPassenger = isAt(state.pickup);
+  const gotBonus = isAt(state.bonus);
+  const points = (gotPassenger ? 1 : 0) + (gotBonus ? state.bonus.size : 0);
+
+  // Each point adds one wagon, one per step. The tail only stays put while
+  // the train is growing, otherwise it moves away and doesn't count as a collision.
+  const growing = state.pendingGrowth + points > 0;
+  const body = growing ? state.snake : state.snake.slice(0, -1);
 
   const hitWall = newHead.x < 0 || newHead.y < 0 || newHead.x >= GRID_SIZE || newHead.y >= GRID_SIZE;
   const hitSelf = body.some((part) => part.x === newHead.x && part.y === newHead.y);
@@ -135,13 +186,31 @@ function step() {
   }
 
   state.snake = [newHead, ...body];
+  state.pendingGrowth = Math.max(0, state.pendingGrowth + points - 1);
+  state.score += points;
 
-  if (willEat) {
-    state.score += 1;
-    state.pickup = spawnPickup(state.snake, state.pickup.name);
-    restartTimer(); // speed may have changed
+  if (gotBonus) {
+    setMessage(MESSAGES.bonusCaught(state.bonus.size));
+    state.bonus = null;
+  } else if (state.bonus) {
+    state.bonus.remainingMs -= currentSpeed();
+    if (state.bonus.remainingMs <= 0) {
+      state.bonus = null;
+      setMessage(MESSAGES.bonusMissed);
+    } else {
+      setMessage(MESSAGES.bonusWaiting(state.bonus));
+    }
   }
 
+  if (gotPassenger) {
+    state.pickup = spawnPickup(state.snake, state.pickup.name, state.bonus);
+    if (!state.bonus && Math.random() < BONUS_CHANCE) {
+      state.bonus = spawnBonus();
+      setMessage(MESSAGES.bonusWaiting(state.bonus));
+    }
+  }
+
+  if (points > 0) restartTimer(); // speed may have changed
   draw();
 }
 
@@ -413,6 +482,40 @@ function drawPickup() {
   ctx.fillText('U', signX + sign / 2, signY + sign / 2 + sign * 0.05);
 }
 
+// A waiting group with a countdown ring and a "+n" badge
+function drawBonus() {
+  const { bonus } = state;
+  const centerX = (bonus.x + 0.5) * CELL_SIZE;
+  const centerY = (bonus.y + 0.5) * CELL_SIZE;
+
+  // Smaller figures for bigger groups so they fit in one cell
+  ctx.font = `${CELL_SIZE * (0.6 - bonus.size * 0.05)}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  GROUP_LAYOUTS[bonus.size].forEach(([fx, fy], i) => {
+    ctx.fillText(bonus.people[i], (bonus.x + fx) * CELL_SIZE, (bonus.y + fy) * CELL_SIZE);
+  });
+
+  // Ring shrinks as time runs out
+  const share = bonus.remainingMs / bonus.timeMs;
+  ctx.strokeStyle = COLORS.bonusRing;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, CELL_SIZE * 0.6, -Math.PI / 2, -Math.PI / 2 + share * Math.PI * 2);
+  ctx.stroke();
+
+  const badge = CELL_SIZE * 0.25;
+  const badgeX = centerX + CELL_SIZE * 0.45;
+  const badgeY = centerY - CELL_SIZE * 0.45;
+  ctx.fillStyle = COLORS.bonusBadge;
+  ctx.beginPath();
+  ctx.arc(badgeX, badgeY, badge, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = `bold ${badge * 1.1}px "Inter", Arial, sans-serif`;
+  ctx.fillText(`+${bonus.size}`, badgeX, badgeY + 1);
+}
+
 function drawOverlay(title) {
   ctx.fillStyle = COLORS.overlay;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -426,6 +529,7 @@ function drawOverlay(title) {
 function draw() {
   drawBoard();
   drawPickup();
+  if (state.bonus) drawBonus();
   drawSnake();
   if (state.status === 'paused') drawOverlay('PAUSE');
   if (state.status === 'over') drawOverlay('ENDSTATION');

@@ -22,6 +22,7 @@ snake-game/
 ├── README.md      # Short description and how to play
 ├── index.html     # Page markup, canvas and leaderboard
 ├── style.css      # Layout and styling
+├── preview.png    # Link preview image (og:image) for sharing
 └── game.js        # Game logic: loop, input, collision, scoring, leaderboard, rendering
 ```
 
@@ -34,6 +35,10 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
+## Hosting
+
+Published with GitHub Pages from the `main` branch: https://tilllo25.github.io/snake-game/ — every merge into `main` goes live after about a minute. Keep all paths relative. If the look changes a lot, regenerate `preview.png` (1200 × 630 screenshot of the page).
+
 ## Game rules
 
 - Grid of 20 × 20 cells; the snake starts with 3 segments in the middle, moving right
@@ -42,6 +47,7 @@ python3 -m http.server 8000
 - Eating food adds 1 segment and 1 point; new food never spawns on the snake
 - Game over on hitting a wall or the snake's own body
 - Speed increases slightly every 5 points
+- Bonus groups: after picking up a passenger there is a 35% chance that a group appears (2, 3 or 4 people, drawn as several small passenger emojis because family emojis render grey on macOS). It is worth as many points as people and adds as many wagons, but leaves after a few seconds (7 s / 6 s / 5 s); a countdown ring shows the time left. Bigger groups are rarer
 - After game over: show the score and "Press Enter to restart"
 
 ## Leaderboard
