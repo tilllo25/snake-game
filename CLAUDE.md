@@ -85,3 +85,4 @@ There are no automated tests. After each change, open the game in the browser an
 - Start every new feature on its own branch: `feature/<name>` — never commit directly to `main`
 - Write short, clear commit messages describing what changed
 - Push the feature branch to GitHub; do not merge into `main` — the user merges manually on GitHub
+- Exception: the `/ship-feature` command (`.claude/commands/ship-feature.md`) may squash-merge via `gh pr merge`, but only after the user's explicit OK in that command's review step
