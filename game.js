@@ -68,14 +68,20 @@ const KEY_TO_DIRECTION = {
   ArrowRight: 'right', d: 'right', D: 'right',
 };
 
+// Phones and tablets get touch hints instead of keyboard hints
+const IS_TOUCH = window.matchMedia('(pointer: coarse)').matches;
+const SWIPE_MIN_PX = 24;
+
 const MESSAGES = {
-  start: 'Pfeiltasten oder WASD zum Losfahren. Leertaste = Pause.',
-  paused: 'Pause. Leertaste zum Weiterfahren.',
+  start: IS_TOUCH
+    ? 'Wisch übers Spielfeld oder tipp auf die Pfeile zum Losfahren.'
+    : 'Pfeiltasten oder WASD zum Losfahren. Leertaste = Pause.',
+  paused: IS_TOUCH ? 'Pause. Tipp auf „Weiter“.' : 'Pause. Leertaste zum Weiterfahren.',
   record: (score) => `Jeil! Neuer WG-Rekord: ${score} Fahrgäste! Trag dich in die Bestenliste ein.`,
   keepTrying: (score, best) =>
     `Endstation mit ${score} Fahrgästen. Da geht noch wat${best > 0 ? ` – der Rekord liegt bei ${best}` : ''}! Trag dich ein.`,
-  saved: 'Eingetragen! Enter für die nächste Runde.',
-  skipped: 'Enter für die nächste Runde.',
+  saved: IS_TOUCH ? 'Eingetragen! Tipp auf „Neue Runde“.' : 'Eingetragen! Enter für die nächste Runde.',
+  skipped: IS_TOUCH ? 'Tipp auf „Neue Runde“.' : 'Enter für die nächste Runde.',
   confirmClear: 'Wirklich die ganze WG-Bestenliste löschen?',
   bonusWaiting: (bonus) =>
     `${bonus.people.join('')} ${bonus.size}er-Gruppe wartet – schnell, noch ${Math.ceil(bonus.remainingMs / 1000)} s!`,
@@ -95,6 +101,9 @@ const skipButton = document.getElementById('skip-button');
 const leaderboardEl = document.getElementById('leaderboard');
 const leaderboardEmptyEl = document.getElementById('leaderboard-empty');
 const clearButton = document.getElementById('clear-button');
+const pauseButton = document.getElementById('pause-button');
+const restartButton = document.getElementById('restart-button');
+const dpadButtons = document.querySelectorAll('[data-direction]');
 
 canvas.width = GRID_SIZE * CELL_SIZE;
 canvas.height = GRID_SIZE * CELL_SIZE;
@@ -238,7 +247,8 @@ function gameOver() {
   messageEl.classList.toggle('is-record', isNewRecord);
 
   saveForm.hidden = false;
-  nameInput.focus();
+  // On phones, focusing would pop up the keyboard over the game-over screen
+  if (!IS_TOUCH) nameInput.focus();
   draw();
 }
 
@@ -255,47 +265,97 @@ function setMessage(text) {
   messageEl.classList.remove('is-record');
 }
 
-// --- Input ---
+// --- Actions (shared by keyboard, touch and buttons) ---
+function steer(dirName) {
+  if (state.status === 'over' || state.status === 'paused') return;
+
+  const newDir = DIRECTIONS[dirName];
+  const isReverse = newDir.x === -state.direction.x && newDir.y === -state.direction.y;
+  if (!isReverse) state.nextDirection = newDir;
+
+  if (state.status === 'ready') {
+    state.status = 'running';
+    setMessage('');
+    startTimer();
+    updateButtons();
+  }
+}
+
+function togglePause() {
+  if (state.status === 'running') {
+    state.status = 'paused';
+    stopTimer();
+    setMessage(MESSAGES.paused);
+    draw();
+  } else if (state.status === 'paused') {
+    state.status = 'running';
+    setMessage('');
+    startTimer();
+    updateButtons();
+  }
+}
+
+function restart() {
+  if (state.status === 'over') resetGame();
+}
+
+// Pause is only useful while driving, restart only after game over
+function updateButtons() {
+  pauseButton.hidden = state.status !== 'running' && state.status !== 'paused';
+  pauseButton.textContent = state.status === 'paused' ? 'Weiter' : 'Pause';
+  restartButton.hidden = state.status !== 'over';
+}
+
+// --- Keyboard ---
 function handleKey(event) {
   // Let the player type their name without steering or restarting the game
   if (event.target === nameInput) return;
 
   const dirName = KEY_TO_DIRECTION[event.key];
-
   if (dirName) {
     event.preventDefault();
-    if (state.status === 'over' || state.status === 'paused') return;
-
-    const newDir = DIRECTIONS[dirName];
-    const isReverse = newDir.x === -state.direction.x && newDir.y === -state.direction.y;
-    if (!isReverse) state.nextDirection = newDir;
-
-    if (state.status === 'ready') {
-      state.status = 'running';
-      setMessage('');
-      startTimer();
-    }
-    return;
-  }
-
-  if (event.key === ' ') {
+    steer(dirName);
+  } else if (event.key === ' ') {
     event.preventDefault();
-    if (state.status === 'running') {
-      state.status = 'paused';
-      stopTimer();
-      setMessage(MESSAGES.paused);
-      draw();
-    } else if (state.status === 'paused') {
-      state.status = 'running';
-      setMessage('');
-      startTimer();
-    }
-    return;
+    togglePause();
+  } else if (event.key === 'Enter' && state.status === 'over') {
+    event.preventDefault();
+    restart();
   }
+}
 
-  if (event.key === 'Enter' && state.status === 'over') {
-    resetGame();
-  }
+// --- Touch: swipe on the board ---
+let swipeStart = null;
+
+function handleTouchStart(event) {
+  const touch = event.touches[0];
+  swipeStart = { x: touch.clientX, y: touch.clientY };
+}
+
+function handleTouchMove(event) {
+  event.preventDefault(); // don't scroll the page while swiping on the board
+  if (!swipeStart) return;
+  const touch = event.touches[0];
+  const dx = touch.clientX - swipeStart.x;
+  const dy = touch.clientY - swipeStart.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE_MIN_PX) return;
+
+  if (Math.abs(dx) > Math.abs(dy)) steer(dx > 0 ? 'right' : 'left');
+  else steer(dy > 0 ? 'down' : 'up');
+  // Start a new swipe from here, so one long finger movement can make several turns
+  swipeStart = { x: touch.clientX, y: touch.clientY };
+}
+
+function handleTouchEnd() {
+  swipeStart = null;
+}
+
+// Buttons shouldn't keep focus, or Space/Enter on the keyboard would press them again
+function blurAfter(action) {
+  return (event) => {
+    event.currentTarget.blur();
+    action();
+  };
 }
 
 // --- Leaderboard ---
@@ -527,6 +587,7 @@ function drawOverlay(title) {
 }
 
 function draw() {
+  updateButtons();
   drawBoard();
   drawPickup();
   if (state.bonus) drawBonus();
@@ -541,6 +602,18 @@ document.addEventListener('keydown', handleKey);
 saveForm.addEventListener('submit', handleSave);
 skipButton.addEventListener('click', handleSkip);
 clearButton.addEventListener('click', handleClear);
+pauseButton.addEventListener('click', blurAfter(togglePause));
+restartButton.addEventListener('click', blurAfter(restart));
+dpadButtons.forEach((button) => {
+  // pointerdown reacts faster than click on phones
+  button.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    steer(button.dataset.direction);
+  });
+});
+canvas.addEventListener('touchstart', handleTouchStart, { passive: true });
+canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+canvas.addEventListener('touchend', handleTouchEnd);
 renderLeaderboard();
 resetGame();
 // Redraw once the web font has loaded so overlay text uses it

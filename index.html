@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ankerklausen WG Snake Challenge</title>
+  <title>Berlin Challenge</title>
   <meta name="description" content="Steuer die U-Bahn durch Berlin, sammel Fahrgäste ein und hol dir den WG-Rekord.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚇</text></svg>">
 
   <!-- Link preview when the URL is shared in WhatsApp, Signal, iMessage etc. -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Ankerklausen WG Snake Challenge">
+  <meta property="og:title" content="Berlin Challenge">
   <meta property="og:description" content="Steuer die U-Bahn durch Berlin, sammel Fahrgäste ein und hol dir den WG-Rekord.">
   <meta property="og:url" content="https://tilllo25.github.io/snake-game/">
   <meta property="og:image" content="https://tilllo25.github.io/snake-game/preview.png">
@@ -22,8 +22,8 @@
 </head>
 <body>
   <header class="header">
-    <p class="header-kicker">Berlin · Ankerklause-WG</p>
-    <h1 class="header-title">Ankerklausen WG<br><span>Snake Challenge</span></h1>
+    <p class="header-kicker">U-Bahn Snake</p>
+    <h1 class="header-title">Berlin <span>Challenge</span></h1>
   </header>
 
   <main class="layout">
@@ -47,6 +47,19 @@
 
       <p id="message" class="message" aria-live="polite"></p>
 
+      <div class="action-row">
+        <button type="button" id="pause-button" class="button button-ghost" hidden>Pause</button>
+        <button type="button" id="restart-button" class="button button-primary" hidden>Neue Runde</button>
+      </div>
+
+      <!-- Arrow pad, only shown on touch screens -->
+      <div class="dpad" aria-label="Steuerung">
+        <button type="button" class="dpad-button dpad-up" data-direction="up" aria-label="Hoch" tabindex="-1">▲</button>
+        <button type="button" class="dpad-button dpad-left" data-direction="left" aria-label="Links" tabindex="-1">◀</button>
+        <button type="button" class="dpad-button dpad-right" data-direction="right" aria-label="Rechts" tabindex="-1">▶</button>
+        <button type="button" class="dpad-button dpad-down" data-direction="down" aria-label="Runter" tabindex="-1">▼</button>
+      </div>
+
       <form id="save-form" class="save-form" hidden>
         <label for="player-name">Dein Name</label>
         <div class="save-row">
@@ -56,7 +69,8 @@
         </div>
       </form>
 
-      <p class="controls">⬆️⬇️⬅️➡️ oder WASD fahren · Leertaste Pause · Enter neue Runde</p>
+      <p class="controls controls-keyboard">⬆️⬇️⬅️➡️ oder WASD fahren · Leertaste Pause · Enter neue Runde</p>
+      <p class="controls controls-touch">Übers Spielfeld wischen oder Pfeile tippen</p>
     </section>
 
     <aside class="board-card">
