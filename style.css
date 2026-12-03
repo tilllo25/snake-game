@@ -25,6 +25,17 @@
   color-scheme: light;
 }
 
+/* Sunset mode: purple clouds over Berlin */
+:root[data-theme='sunset'] {
+  --bg: #2a1640;
+  --card: rgba(38, 20, 60, 0.82);
+  --card-border: #5b3a7c;
+  --text: #fbeef7;
+  --muted: #c8a6d8;
+  --accent-text: #ffc94d;
+  color-scheme: dark;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -41,6 +52,33 @@ body {
   font-family: 'Inter', system-ui, sans-serif;
 }
 
+/* Sunset sky: purple clouds, glowing horizon */
+:root[data-theme='sunset'] body {
+  background:
+    radial-gradient(ellipse 28% 7% at 18% 14%, rgba(186, 120, 230, 0.55), transparent 70%),
+    radial-gradient(ellipse 22% 5% at 30% 17%, rgba(240, 140, 200, 0.35), transparent 70%),
+    radial-gradient(ellipse 34% 8% at 78% 24%, rgba(160, 95, 215, 0.55), transparent 70%),
+    radial-gradient(ellipse 20% 5% at 66% 28%, rgba(245, 150, 190, 0.35), transparent 70%),
+    radial-gradient(ellipse 40% 9% at 45% 46%, rgba(140, 80, 200, 0.45), transparent 70%),
+    radial-gradient(ellipse 26% 6% at 88% 58%, rgba(230, 120, 190, 0.35), transparent 70%),
+    radial-gradient(circle at 70% 100%, rgba(255, 190, 90, 0.55), transparent 35%),
+    linear-gradient(#1c0f36 0%, #43206b 35%, #8e3a8c 65%, #e0705a 88%, #ffad5c 100%);
+  background-attachment: fixed;
+}
+
+/* Berlin skyline with the Fernsehturm along the bottom of the screen */
+:root[data-theme='sunset'] body::after {
+  content: '';
+  position: fixed;
+  inset: auto 0 0;
+  z-index: -1;
+  height: 170px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 170'%3E%3Cg fill='%231a0d2b'%3E%3Crect x='29' y='0' width='2' height='40'/%3E%3Crect x='27.5' y='36' width='5' height='12'/%3E%3Ccircle cx='30' cy='60' r='12'/%3E%3Crect x='26.5' y='70' width='7' height='6'/%3E%3Cpath d='M26 74h8l3 96H23z'/%3E%3C/g%3E%3C/svg%3E") 22% 100% / auto 170px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 70'%3E%3Cpath fill='%231a0d2b' d='M0 70V44h18V32h16v14h12V26h10v-8h4v8h12v24h20V38h14v-8h4v8h18v14h18V30h22v18h14V40h18v-6h6v6h44v30z'/%3E%3C/svg%3E") 0 100% / auto 70px repeat-x;
+  pointer-events: none;
+}
+
 /* --- Header --- */
 .header {
   position: relative;
@@ -48,10 +86,36 @@ body {
   margin-bottom: 24px;
 }
 
-.theme-button {
+.theme-switch {
   position: absolute;
   top: 0;
   right: 0;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  background: var(--card);
+}
+
+.theme-option {
+  padding: 4px 9px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 1rem;
+  line-height: 1.2;
+  cursor: pointer;
+  opacity: 0.55;
+}
+
+.theme-option:hover {
+  opacity: 1;
+}
+
+.theme-option[aria-pressed='true'] {
+  background: var(--yellow);
+  opacity: 1;
 }
 
 .header-kicker {
@@ -403,9 +467,10 @@ button {
     font-size: 0.8rem;
   }
 
-  /* Toggle above the title instead of beside it */
-  .theme-button {
+  /* Switch above the title instead of beside it */
+  .theme-switch {
     position: static;
+    display: inline-flex;
     margin-bottom: 12px;
   }
 }

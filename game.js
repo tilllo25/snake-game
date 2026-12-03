@@ -73,9 +73,39 @@ const THEME_COLORS = {
     overlay: 'rgba(251, 250, 246, 0.8)',
     overlayText: '#18181d',
   },
+  sunset: {
+    board: null, // painted sky, see drawSunsetSky()
+    gridLine: 'rgba(255, 255, 255, 0.07)',
+    wagon: '#f7d117',
+    locomotive: '#f7d117',
+    locoStripe: '#e2362c',
+    window: '#2b1640',
+    coupling: '#8a6a9a',
+    headlight: '#fff4c2',
+    stationSign: '#0a5aa8',
+    stationLetter: '#ffffff',
+    bonusRing: '#ffc94d',
+    bonusBadge: '#e2362c',
+    overlay: 'rgba(30, 14, 50, 0.7)',
+    overlayText: '#ffc94d',
+  },
 };
 
-let COLORS = THEME_COLORS[document.documentElement.dataset.theme] || THEME_COLORS.dark;
+// Sunset board: purple clouds (x, y, width in px of the 600px canvas)
+const SUNSET_CLOUDS = [
+  { x: 90, y: 80, w: 190 },
+  { x: 420, y: 130, w: 230 },
+  { x: 230, y: 230, w: 160 },
+  { x: 520, y: 300, w: 140 },
+  { x: 70, y: 340, w: 180 },
+];
+const SKYLINE_COLOR = '#1a0d2b';
+
+const THEMES = Object.keys(THEME_COLORS);
+let currentTheme = THEMES.includes(document.documentElement.dataset.theme)
+  ? document.documentElement.dataset.theme
+  : 'dark';
+let COLORS = THEME_COLORS[currentTheme];
 
 const DIRECTIONS = {
   up: { x: 0, y: -1 },
@@ -127,7 +157,7 @@ const clearButton = document.getElementById('clear-button');
 const pauseButton = document.getElementById('pause-button');
 const restartButton = document.getElementById('restart-button');
 const dpadButtons = document.querySelectorAll('[data-direction]');
-const themeButton = document.getElementById('theme-button');
+const themeButtons = document.querySelectorAll('[data-theme-option]');
 
 canvas.width = GRID_SIZE * CELL_SIZE;
 canvas.height = GRID_SIZE * CELL_SIZE;
@@ -462,8 +492,12 @@ function handleClear() {
 
 // --- Drawing ---
 function drawBoard() {
-  ctx.fillStyle = COLORS.board;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (currentTheme === 'sunset') {
+    ctx.drawImage(sunsetSky(), 0, 0);
+  } else {
+    ctx.fillStyle = COLORS.board;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
   ctx.strokeStyle = COLORS.gridLine;
   ctx.lineWidth = 1;
   for (let i = 1; i < GRID_SIZE; i++) {
@@ -475,6 +509,75 @@ function drawBoard() {
     ctx.lineTo(canvas.width, pos);
     ctx.stroke();
   }
+}
+
+// The sunset sky never changes, so it is painted once and reused every frame
+let sunsetSkyCanvas = null;
+
+function sunsetSky() {
+  if (sunsetSkyCanvas) return sunsetSkyCanvas;
+  sunsetSkyCanvas = document.createElement('canvas');
+  sunsetSkyCanvas.width = canvas.width;
+  sunsetSkyCanvas.height = canvas.height;
+  drawSunsetSky(sunsetSkyCanvas.getContext('2d'), canvas.width, canvas.height);
+  return sunsetSkyCanvas;
+}
+
+function drawSunsetSky(c, w, h) {
+  // Sky from deep purple to a glowing orange horizon
+  const sky = c.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#22103e');
+  sky.addColorStop(0.45, '#562a80');
+  sky.addColorStop(0.75, '#a8448a');
+  sky.addColorStop(1, '#ee8452');
+  c.fillStyle = sky;
+  c.fillRect(0, 0, w, h);
+
+  // Low sun behind the city
+  const sun = c.createRadialGradient(w * 0.7, h, 0, w * 0.7, h, w * 0.45);
+  sun.addColorStop(0, 'rgba(255, 214, 120, 0.9)');
+  sun.addColorStop(1, 'rgba(255, 214, 120, 0)');
+  c.fillStyle = sun;
+  c.fillRect(0, 0, w, h);
+
+  // Purple clouds, lit pink from below by the setting sun
+  SUNSET_CLOUDS.forEach((cloud) => {
+    drawCloud(c, cloud, 5, 'rgba(255, 150, 190, 0.55)');
+    drawCloud(c, cloud, 0, 'rgba(120, 66, 170, 0.85)');
+  });
+
+  drawSkyline(c, w, h);
+}
+
+function drawCloud(c, { x, y, w }, offsetY, color) {
+  c.fillStyle = color;
+  c.beginPath();
+  // A flat base with a few puffs on top
+  c.ellipse(x, y + offsetY, w / 2, w / 10, 0, 0, Math.PI * 2);
+  c.ellipse(x - w * 0.18, y - w * 0.06 + offsetY, w / 6, w / 9, 0, 0, Math.PI * 2);
+  c.ellipse(x + w * 0.1, y - w * 0.09 + offsetY, w / 5, w / 7, 0, 0, Math.PI * 2);
+  c.fill();
+}
+
+// Berlin rooftops and the Fernsehturm as a dark silhouette
+function drawSkyline(c, w, h) {
+  c.fillStyle = SKYLINE_COLOR;
+  const roofs = [44, 62, 38, 80, 54, 70, 40, 92, 58, 46, 74, 50, 66, 36, 84, 56];
+  const roofWidth = w / roofs.length;
+  roofs.forEach((height, i) => c.fillRect(i * roofWidth, h - height, roofWidth + 1, height));
+
+  const towerX = w * 0.24;
+  c.beginPath();
+  c.moveTo(towerX - 9, h);
+  c.lineTo(towerX - 4, h - 200);
+  c.lineTo(towerX + 4, h - 200);
+  c.lineTo(towerX + 9, h);
+  c.fill();
+  c.beginPath();
+  c.arc(towerX, h - 212, 20, 0, Math.PI * 2);
+  c.fill();
+  c.fillRect(towerX - 3, h - 250, 6, 20);
+  c.fillRect(towerX - 1.5, h - 300, 3, 52);
 }
 
 function roundedRect(x, y, w, h, r) {
@@ -611,16 +714,16 @@ function drawOverlay(title) {
 }
 
 function applyTheme(theme) {
+  currentTheme = theme;
   document.documentElement.dataset.theme = theme;
   COLORS = THEME_COLORS[theme];
-  const isLight = theme === 'light';
-  themeButton.textContent = isLight ? '🌙 Dunkel' : '☀️ Hell';
-  themeButton.setAttribute('aria-label', isLight ? 'Zum dunklen Modus wechseln' : 'Zum hellen Modus wechseln');
+  themeButtons.forEach((button) => {
+    button.setAttribute('aria-pressed', String(button.dataset.themeOption === theme));
+  });
   draw();
 }
 
-function toggleTheme() {
-  const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+function chooseTheme(theme) {
   try {
     localStorage.setItem(THEME_KEY, theme);
   } catch {
@@ -647,7 +750,9 @@ skipButton.addEventListener('click', handleSkip);
 clearButton.addEventListener('click', handleClear);
 pauseButton.addEventListener('click', blurAfter(togglePause));
 restartButton.addEventListener('click', blurAfter(restart));
-themeButton.addEventListener('click', blurAfter(toggleTheme));
+themeButtons.forEach((button) => {
+  button.addEventListener('click', blurAfter(() => chooseTheme(button.dataset.themeOption)));
+});
 dpadButtons.forEach((button) => {
   // pointerdown reacts faster than click on phones
   button.addEventListener('pointerdown', (event) => {
@@ -660,6 +765,6 @@ canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
 canvas.addEventListener('touchend', handleTouchEnd);
 renderLeaderboard();
 resetGame();
-applyTheme(COLORS === THEME_COLORS.light ? 'light' : 'dark');
+applyTheme(currentTheme);
 // Redraw once the web font has loaded so overlay text uses it
 document.fonts?.ready.then(() => draw());
