@@ -4,7 +4,7 @@
 
 A small, simple and straightforward browser game: classic Snake with a leaderboard saved in the browser's `localStorage`. The player steers a snake around a grid, eats food to grow, and loses when the snake hits a wall or itself. Built as part of Sprint 1 of the "Building with AI" course.
 
-**Theme: "Ankerklausen WG Snake Challenge"** — a Berlin version for the user's shared flat (WG). Dark Berlin-night look with U-Bahn yellow and red accents; the snake is a U-Bahn train (a locomotive at the front, wagons behind) that picks up passengers waiting at U-Bahn stations (a passenger emoji with a small blue "U" sign; real Berlin station names, the HUD shows the next stop). The score counts passengers. No food. All UI text is in German with a little Berlin slang ("Jeil!", "Da geht noch wat"). Fonts: Archivo Black (headings) and Inter (Google Fonts).
+**Theme: "Berlin Challenge"** — a Berlin version for the user's shared flat (WG). Dark Berlin-night look with U-Bahn yellow and red accents; the snake is a U-Bahn train (a locomotive at the front, wagons behind) that picks up passengers waiting at U-Bahn stations (a passenger emoji with a small blue "U" sign; real Berlin station names, the HUD shows the next stop). The score counts passengers. No food. All UI text is in German with a little Berlin slang ("Jeil!", "Da geht noch wat"). Fonts: Archivo Black (headings) and Inter (Google Fonts).
 
 Keep it simple: no extra features beyond what is described here unless asked.
 
@@ -43,6 +43,7 @@ Published with GitHub Pages from the `main` branch: https://tilllo25.github.io/s
 
 - Grid of 20 × 20 cells; the snake starts with 3 segments in the middle, moving right
 - Controls: arrow keys and WASD; Space pauses and resumes
+- Phones/tablets (`pointer: coarse`): swipe on the board or tap the on-screen arrow pad; Pause/Weiter and "Neue Runde" buttons replace Space and Enter. Touch hints replace keyboard hints in the texts
 - The snake cannot reverse directly into itself (e.g. pressing Left while moving Right is ignored)
 - Eating food adds 1 segment and 1 point; new food never spawns on the snake
 - Game over on hitting a wall or the snake's own body

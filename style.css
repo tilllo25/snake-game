@@ -1,4 +1,4 @@
-/* Ankerklausen WG Snake Challenge — Berlin night, U-Bahn yellow */
+/* Berlin Challenge — Berlin night, U-Bahn yellow */
 
 :root {
   --bg: #121217;
@@ -292,6 +292,96 @@ canvas {
 .leaderboard-empty {
   margin: 0 0 16px;
   color: var(--muted);
+}
+
+/* --- Buttons under the board --- */
+.action-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.action-row:not(:has(button:not([hidden]))) {
+  display: none;
+}
+
+/* --- Touch controls --- */
+canvas {
+  touch-action: none; /* swipes steer the train instead of scrolling */
+}
+
+button {
+  touch-action: manipulation; /* no double-tap zoom on fast taps */
+}
+
+.dpad,
+.controls-touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 64px);
+    grid-template-rows: repeat(2, 56px);
+    grid-template-areas:
+      ". up ."
+      "left down right";
+    gap: 8px;
+    justify-content: center;
+    margin-top: 14px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .controls-touch {
+    display: block;
+  }
+
+  .controls-keyboard {
+    display: none;
+  }
+}
+
+.dpad-button {
+  border: 2px solid var(--yellow);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--yellow);
+  font-size: 1.4rem;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dpad-button:active {
+  background: var(--yellow);
+  color: #111;
+}
+
+.dpad-up { grid-area: up; }
+.dpad-left { grid-area: left; }
+.dpad-down { grid-area: down; }
+.dpad-right { grid-area: right; }
+
+/* Smaller padding on phones so the board gets more space */
+@media (max-width: 480px) {
+  body {
+    padding: 16px 12px 32px;
+  }
+
+  .game-card,
+  .board-card {
+    padding: 14px;
+  }
+
+  .hud-value {
+    font-size: 1.4rem;
+  }
+
+  .hud-stop {
+    font-size: 0.8rem;
+  }
 }
 
 [hidden] {

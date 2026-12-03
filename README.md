@@ -1,4 +1,4 @@
-# 🚇 Ankerklausen WG Snake Challenge
+# 🚇 Berlin Challenge
 
 Snake in Berlin-Edition: Du steuerst eine U-Bahn, sammelst an den Stationen Fahrgäste ein und holst dir den WG-Rekord.
 
