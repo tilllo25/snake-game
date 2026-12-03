@@ -22,6 +22,7 @@ snake-game/
 ├── README.md      # Short description and how to play
 ├── index.html     # Page markup, canvas and leaderboard
 ├── style.css      # Layout and styling
+├── preview.png    # Link preview image (og:image) for sharing
 └── game.js        # Game logic: loop, input, collision, scoring, leaderboard, rendering
 ```
 
@@ -33,6 +34,10 @@ Open `index.html` directly in a browser, or serve the folder locally:
 python3 -m http.server 8000
 # then open http://localhost:8000
 ```
+
+## Hosting
+
+Published with GitHub Pages from the `main` branch: https://tilllo25.github.io/snake-game/ — every merge into `main` goes live after about a minute. Keep all paths relative. If the look changes a lot, regenerate `preview.png` (1200 × 630 screenshot of the page).
 
 ## Game rules
 
